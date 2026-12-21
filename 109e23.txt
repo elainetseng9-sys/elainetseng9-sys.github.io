@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>少女風世界擂台戰 ✨</title>
+  <style>
+    /* 整體日系粉嫩少女風設定 */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #ffe6f2 0%, #e6f0ff 50%, #fff0f5 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      color: #5c3a4a;
+    }
+
+    /* 遊戲主視窗 */
+    .game-container {
+      width: 100%;
+      max-width: 600px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 4px solid #ffb6d5;
+      border-radius: 28px;
+      box-shadow: 0 12px 30px rgba(255, 130, 180, 0.35);
+      padding: 20px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      color: #ff5c9e;
+      text-shadow: 2px 2px 0 #ffe0ee;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #a16b85;
+      margin-bottom: 16px;
+    }
+
+    /* 領土狀態列 */
+    .territory-bar {
+      background: #fff5f9;
+      border: 2px dashed #ffb6d5;
+      border-radius: 16px;
+      padding: 10px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+    }
+
+    .territory-badges {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      background: #f0e6ec;
+      color: #7d5a6b;
+      transition: all 0.3s;
+    }
+
+    .badge.owned {
+      background: #ff69b4;
+      color: white;
+      font-weight: bold;
+      box-shadow: 0 2px 8px rgba(255, 105, 180, 0.4);
+    }
+
+    /* 選角畫面 */
+    .opponent-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .char-card {
+      background: #fff0f6;
+      border: 3px solid #ffd1e6;
+      border-radius: 20px;
+      padding: 14px 8px;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .char-card:hover {
+      transform: translateY(-4px);
+      border-color: #ff69b4;
+      background: #ffe3f0;
+    }
+
+    .char-card .avatar {
+      font-size: 2.5rem;
+      margin-bottom: 6px;
+    }
+
+    .char-card .name {
+      font-weight: bold;
+      font-size: 0.95rem;
+      color: #d63384;
+    }
+
+    .char-card .hp-tag {
+      font-size: 0.75rem;
+      color: #8c5a70;
+      margin-top: 4px;
+    }
+
+    /* 擂台戰鬥畫面 */
+    .hidden {
+      display: none !important;
+    }
+
+    .arena {
+      background: linear-gradient(180deg, #ffeaf4 0%, #ffd6e8 100%);
+      border: 3px solid #ff99c8;
+      border-radius: 22px;
+      padding: 18px 14px;
+      margin-bottom: 16px;
+      position: relative;
+    }
+
+    .fighters {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .fighter-box {
+      width: 44%;
+    }
+
+    .fighter-avatar {
+      font-size: 3.8rem;
+      display: inline-block;
+      transition: transform 0.1s;
+      cursor: pointer;
+    }
+
+    .fighter-name {
+      font-weight: bold;
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    /* 血條設計 */
+    .hp-bar-bg {
+      width: 100%;
+      height: 16px;
+      background: #fff;
+      border: 2px solid #ffb6d5;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .hp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ff7eb3, #ff4d94);
+      width: 100%;
+      transition: width 0.2s ease;
+    }
+
+    .hp-fill.enemy {
+      background: linear-gradient(90deg, #b583ff, #8a4fff);
+    }
+
+    .hp-text {
+      font-size: 0.75rem;
+      margin-top: 2px;
+      color: #6b4356;
+    }
+
+    /* 動畫效果：晃動與閃避 */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px) rotate(-5deg); }
+      75% { transform: translateX(8px) rotate(5deg); }
+    }
+
+    .shake {
+      animation: shake 0.2s ease;
+    }
+
+    .dodging {
+      opacity: 0.5;
+      transform: translateX(-18px) scale(0.95);
+    }
+
+    /* 戰鬥訊息提示 */
+    .battle-log {
+      font-size: 0.95rem;
+      font-weight: bold;
+      color: #d63384;
+      min-height: 24px;
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 12px;
+      padding: 4px 10px;
+    }
+
+    /* 操作按鈕區 */
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 16px;
+      padding: 12px 8px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+      color: white;
+      transition: transform 0.1s, opacity 0.2s;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-tap {
+      background: linear-gradient(135deg, #ff7eb3, #ff4d94);
+    }
+
+    .btn-dodge {
+      background: linear-gradient(135deg, #6ec6ff, #42a5f5);
+    }
+
+    .btn-heavy {
+      background: linear-gradient(135deg, #ffb74d, #ff7043);
+    }
+
+    .btn-back {
+      margin-top: 12px;
+      background: #c9a7b8;
+      padding: 8px 18px;
+      font-size: 0.85rem;
+    }
+
+    /* 結算畫面 */
+    .result-box {
+      padding: 20px 10px;
+    }
+
+    .result-title {
+      font-size: 1.5rem;
+      margin-bottom: 10px;
+      color: #ff4d94;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-container">
+    <h1>✨ 少女風世界擂台戰 ✨</h1>
+    <p class="subtitle">玩家視角：美國川步醬 🇺🇸 挑戰各國萌娘爭奪領土！</p>
+
+    <!-- 領土進度列 -->
+    <div class="territory-bar">
+      <div>目前領土：<span id="territory-count">1</span> / 4</div>
+      <div class="territory-badges">
+        <span class="badge owned">🇺🇸 北美領土 (已擁有)</span>
+        <span class="badge" id="badge-russia">🇷🇺 俄羅斯領土</span>
+        <span class="badge" id="badge-china">🇨🇳 中國領土</span>
+        <span class="badge" id="badge-nk">🇰🇵 北韓領土</span>
+      </div>
+    </div>
+
+    <!-- 畫面1：選擇對手 -->
+    <div id="select-screen">
+      <h3>請選擇今天的擂台對手 💕</h3>
+      <div class="opponent-grid">
+        <div class="char-card" onclick="startBattle('russia')">
+          <div class="avatar">🍮</div>
+          <div class="name">布丁醬</div>
+          <div class="hp-tag">俄羅斯代表<br>HP: 120</div>
+        </div>
+        <div class="char-card" onclick="startBattle('china')">
+          <div class="avatar">🐻</div>
+          <div class="name">薇尼醬</div>
+          <div class="hp-tag">中國代表<br>HP: 150</div>
+        </div>
+        <div class="char-card" onclick="startBattle('nk')">
+          <div class="avatar">☀️</div>
+          <div class="name">太陽醬</div>
+          <div class="hp-tag">北韓代表<br>HP: 100</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 畫面2：戰鬥擂台 -->
+    <div id="battle-screen" class="hidden">
+      <div class="arena">
+        <div class="fighters">
+          <!-- 玩家：川步醬 -->
+          <div class="fighter-box">
+            <div class="fighter-avatar" id="player-avatar">🎀</div>
+            <div class="fighter-name">川步醬 (你)</div>
+            <div class="hp-bar-bg">
+              <div class="hp-fill" id="player-hp-bar"></div>
+            </div>
+            <div class="hp-text" id="player-hp-text">100 / 100</div>
+          </div>
+
+          <div style="font-weight:bold; color:#ff69b4; font-size:1.3rem;">VS</div>
+
+          <!-- 對手 -->
+          <div class="fighter-box">
+            <div class="fighter-avatar" id="enemy-avatar" onclick="tapAttack()" title="點我也可以攻擊！">🍮</div>
+            <div class="fighter-name" id="enemy-name">布丁醬</div>
+            <div class="hp-bar-bg">
+              <div class="hp-fill enemy" id="enemy-hp-bar"></div>
+            </div>
+            <div class="hp-text" id="enemy-hp-text">120 / 120</div>
+          </div>
+        </div>
+
+        <div class="battle-log" id="battle-log">快點按攻擊吧！</div>
+      </div>
+
+      <!-- 技能按鈕 -->
+      <div class="controls">
+        <button class="btn-tap" onclick="tapAttack()">👆 輕點攻擊<br><small>(傷害 8)</small></button>
+        <button class="btn-dodge" id="btn-dodge" onclick="dodgeAction()">💨 躲避鍵<br><small>(閃避 0.8秒)</small></button>
+        <button class="btn-heavy" id="btn-heavy" onclick="heavyAttack()">💥 重擊鍵<br><small>(傷害 25 / CD 1.5s)</small></button>
+      </div>
+
+      <button class="btn-back" onclick="returnToSelect()">返回選擇對手</button>
+    </div>
+
+    <!-- 畫面3：勝負結算 -->
+    <div id="result-screen" class="hidden result-box">
+      <div class="result-title" id="result-title">勝利！</div>
+      <p id="result-desc" style="margin-bottom: 16px;"></p>
+      <button class="btn-tap" onclick="returnToSelect()">回到擂台選單</button>
+    </div>
+  </div>
+
+  <script>
+    // 1. 對手資料設定
+    const enemiesData = {
+      russia: { name: "布丁醬", avatar: "🍮", maxHp: 120, atk: 9, badgeId: "badge-russia", landName: "俄羅斯領土" },
+      china:  { name: "薇尼醬", avatar: "🐻", maxHp: 150, atk: 12, badgeId: "badge-china",  landName: "中國領土" },
+      nk:     { name: "太陽醬", avatar: "☀️", maxHp: 100, atk: 14, badgeId: "badge-nk",     landName: "北韓領土" }
+    };
+
+    // 2. 遊戲狀態變數
+    let playerHp = 100;
+    const playerMaxHp = 100;
+    let currentEnemyKey = null;
+    let enemyHp = 0;
+    let isDodging = false;
+    let heavyOnCooldown = false;
+    let enemyAttackTimer = null;
+    const ownedTerritories = new Set(); // 記錄已打贏的領土
+
+    // 3. 切換到戰鬥畫面
+    function startBattle(enemyKey) {
+      currentEnemyKey = enemyKey;
+      const enemy = enemiesData[enemyKey];
+
+      playerHp = playerMaxHp;
+      enemyHp = enemy.maxHp;
+      isDodging = false;
+      heavyOnCooldown = false;
+
+      // 更新介面文字與圖示
+      document.getElementById("enemy-name").innerText = enemy.name;
+      document.getElementById("enemy-avatar").innerText = enemy.avatar;
+      document.getElementById("battle-log").innerText = `與 ${enemy.name} 的決鬥開始！`;
+
+      updateHpBars();
+      resetButtons();
+
+      // 切換顯示區塊
+      document.getElementById("select-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.add("hidden");
+      document.getElementById("battle-screen").classList.remove("hidden");
+
+      // 啟動對手定時攻擊（每 1.3 秒攻擊一次）
+      clearInterval(enemyAttackTimer);
+      enemyAttackTimer = setInterval(enemyAttack, 1300);
+    }
+
+    // 4. 更新血條顯示
+    function updateHpBars() {
+      const enemy = enemiesData[currentEnemyKey];
+      const pPercent = Math.max(0, (playerHp / playerMaxHp) * 100);
+      const ePercent = Math.max(0, (enemyHp / enemy.maxHp) * 100);
+
+      document.getElementById("player-hp-bar").style.width = pPercent + "%";
+      document.getElementById("player-hp-text").innerText = `${Math.max(0, playerHp)} / ${playerMaxHp}`;
+
+      document.getElementById("enemy-hp-bar").style.width = ePercent + "%";
+      document.getElementById("enemy-hp-text").innerText = `${Math.max(0, enemyHp)} / ${enemy.maxHp}`;
+    }
+
+    // 5. 輕點攻擊
+    function tapAttack() {
+      if (enemyHp <= 0 || playerHp <= 0) return;
+      const dmg = 8;
+      enemyHp -= dmg;
+      triggerShake("enemy-avatar");
+      document.getElementById("battle-log").innerText = `川步醬輕點攻擊！造成 ${dmg} 點傷害 ✨`;
+      updateHpBars();
+      checkWin();
+    }
+
+    // 6. 躲避鍵
+    function dodgeAction() {
+      if (isDodging || enemyHp <= 0 || playerHp <= 0) return;
+      isDodging = true;
+      const pAvatar = document.getElementById("player-avatar");
+      pAvatar.classList.add("dodging");
+      document.getElementById("battle-log").innerText = "川步醬優雅側閃！💨";
+
+      setTimeout(() => {
+        isDodging = false;
+        pAvatar.classList.remove("dodging");
+      }, 800);
+    }
+
+    // 7. 重擊鍵（1.5 秒冷卻時間）
+    function heavyAttack() {
+      if (heavyOnCooldown || enemyHp <= 0 || playerHp <= 0) return;
+
+      const dmg = 25;
+      enemyHp -= dmg;
+      triggerShake("enemy-avatar");
+      document.getElementById("battle-log").innerText = `💥 超級重擊！造成 ${dmg} 點爆擊傷害！`;
+      updateHpBars();
+      checkWin();
+
+      // 啟動 1.5 秒 CD
+      heavyOnCooldown = true;
+      const btn = document.getElementById("btn-heavy");
+      btn.disabled = true;
+      let timeLeft = 1.5;
+      btn.innerHTML = `⏳ 冷卻中<br><small>(${timeLeft.toFixed(1)}s)</small>`;
+
+      const cdInterval = setInterval(() => {
+        timeLeft -= 0.1;
+        if (timeLeft <= 0) {
+          clearInterval(cdInterval);
+          heavyOnCooldown = false;
+          btn.disabled = false;
+          btn.innerHTML = `💥 重擊鍵<br><small>(傷害 25 / CD 1.5s)</small>`;
+        } else {
+          btn.innerHTML = `⏳ 冷卻中<br><small>(${timeLeft.toFixed(1)}s)</small>`;
+        }
+      }, 100);
+    }
+
+    // 8. 對手攻擊邏輯
+    function enemyAttack() {
+      if (enemyHp <= 0 || playerHp <= 0) return;
+      const enemy = enemiesData[currentEnemyKey];
+
+      if (isDodging) {
+        document.getElementById("battle-log").innerText = `成功躲開了 ${enemy.name} 的攻擊！MISS! 💖`;
+        return;
+      }
+
+      playerHp -= enemy.atk;
+      triggerShake("player-avatar");
+      document.getElementById("battle-log").innerText = `${enemy.name} 反擊！川步醬受到 ${enemy.atk} 點傷害！`;
+      updateHpBars();
+
+      if (playerHp <= 0) {
+        endBattle(false);
+      }
+    }
+
+    // 9. 晃動小動畫
+    function triggerShake(elementId) {
+      const el = document.getElementById(elementId);
+      el.classList.remove("shake");
+      void el.offsetWidth; // 觸發重繪讓動畫可重複播放
+      el.classList.add("shake");
+    }
+
+    // 10. 檢查是否獲勝
+    function checkWin() {
+      if (enemyHp <= 0) {
+        endBattle(true);
+      }
+    }
+
+    // 11. 戰鬥結算與領土獲取
+    function endBattle(playerWon) {
+      clearInterval(enemyAttackTimer);
+      const enemy = enemiesData[currentEnemyKey];
+
+      document.getElementById("battle-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.remove("hidden");
+
+      if (playerWon) {
+        ownedTerritories.add(currentEnemyKey);
+        const badge = document.getElementById(enemy.badgeId);
+        badge.classList.add("owned");
+        badge.innerText = `🇺🇸 ${enemy.landName} (已佔領!)`;
+        document.getElementById("territory-count").innerText = 1 + ownedTerritories.size;
+
+        document.getElementById("result-title").innerText = "🎉 大勝利！🎉";
+        document.getElementById("result-desc").innerText = `川步醬打贏了 ${enemy.name}，成功獲得【${enemy.landName}】！`;
+      } else {
+        document.getElementById("result-title").innerText = "💦 哎呀，輸掉了...";
+        document.getElementById("result-desc").innerText = `被 ${enemy.name} 打敗了，領土暫時留在對方手上，再挑戰一次吧！`;
+      }
+    }
+
+    // 12. 返回選角
+    function returnToSelect() {
+      clearInterval(enemyAttackTimer);
+      document.getElementById("battle-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.add("hidden");
+      document.getElementById("select-screen").classList.remove("hidden");
+    }
+
+    function resetButtons() {
+      const btn = document.getElementById("btn-heavy");
+      btn.disabled = false;
+      btn.innerHTML = `💥 重擊鍵<br><small>(傷害 25 / CD 1.5s)</small>`;
+    }
+  </script>
+</body>
+</html>
